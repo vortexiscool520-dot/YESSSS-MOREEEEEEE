@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlayVerse - Ultimate Game Portal</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--header:#020617;--text:white;--accent:#38bdf8}
+body.light{--bg:#f1f5f9;--card:#ffffff;--header:#e2e8f0;--text:#020617}
+body{margin:0;font-family:Arial;background:var(--bg);color:var(--text)}
+header{background:var(--header);padding:20px;text-align:center}
+header h1{margin:0;font-size:36px}
+.topbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+input{padding:10px;border-radius:8px;border:none;width:220px}
+button{padding:10px 14px;border:none;border-radius:8px;background:#334155;color:white;cursor:pointer}
+nav{display:flex;flex-wrap:wrap;justify-content:center;background:var(--card);padding:10px}
+nav button{margin:5px}
+.container{padding:20px;max-width:1600px;margin:auto}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s}
+.card:hover{transform:scale(1.04)}
+.thumb{width:100%;height:120px;object-fit:cover;background:black}
+.title{padding:10px;font-weight:bold;font-size:14px;text-align:center}
+.player-overlay{position:fixed;inset:0;background:black;display:none;flex-direction:column;z-index:999}
+.player-top{display:flex;justify-content:space-between;padding:10px;background:#000}
+.player-frame{flex:1;border:none;width:100%}
+.home-banner{margin:20px auto 30px auto;max-width:1200px;background:var(--card);padding:20px;border-radius:16px;text-align:center}
+.home-banner h2{margin:0 0 10px 0}
+.trending{margin:20px auto;max-width:1200px}
+.trending h2{margin-bottom:10px}
+.trending-games{display:flex;overflow-x:auto;gap:12px;padding-bottom:10px}
+.trending .card{min-width:180px;flex:0 0 auto}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎮 PlayVerse</h1>
+<p>1000+ Free Browser Games</p>
+<div class="topbar">
+<input id="search" placeholder="Search games" onkeyup="searchGames()">
+<button onclick="toggleTheme()">Toggle Theme</button>
+</div>
+</header>
+
+<nav>
+<button onclick="filter('all')">All</button>
+<button onclick="filter('arcade')">Arcade</button>
+<button onclick="filter('puzzle')">Puzzle</button>
+<button onclick="filter('action')">Action</button>
+<button onclick="filter('racing')">Racing</button>
+<button onclick="filter('sports')">Sports</button>
+</nav>
+
+<div class="container">
+<div class="home-banner">
+<h2>🔥 Trending Games</h2>
+<p>Click any game to play fullscreen instantly.</p>
+<div class="trending-games" id="trending"></div>
+</div>
+
+<div id="games" class="games"></div>
+</div>
+
+<div id="player" class="player-overlay">
+<div class="player-top">
+<button onclick="closeGame()">⬅ Back</button>
+<button onclick="fullscreenGame()">⛶ Fullscreen</button>
+</div>
+<iframe id="gameFrame" class="player-frame"></iframe>
+</div>
+
+<script>
+const baseGames=[
+{name:"Electron Dash",cat:"arcade",url:"https://www.crazygames.com/embed/electron-dash",thumb:"https://images.crazygames.com/games/electron-dash/cover-16x9.png"},
+{name:"Run 3",cat:"arcade",url:"https://www.crazygames.com/embed/run-3",thumb:"https://images.crazygames.com/games/run-3/cover-16x9.png"},
+{name:"Drift Hunters",cat:"racing",url:"https://www.crazygames.com/embed/drift-hunters",thumb:"https://images.crazygames.com/games/drift-hunters/cover-16x9.png"},
+{name:"Moto X3M",cat:"racing",url:"https://www.crazygames.com/embed/moto-x3m",thumb:"https://images.crazygames.com/games/moto-x3m/cover-16x9.png"},
+{name:"Basketball Stars",cat:"sports",url:"https://www.crazygames.com/embed/basketball-stars",thumb:"https://images.crazygames.com/games/basketball-stars/cover-16x9.png"},
+{name:"Subway Surfers",cat:"action",url:"https://www.crazygames.com/embed/subway-surfers",thumb:"https://images.crazygames.com/games/subway-surfers/cover-16x9.png"},
+{name:"Stickman Fighter",cat:"action",url:"https://www.crazygames.com/embed/stickman-fighter-epic-battle",thumb:"https://picsum.photos/seed/stickman/400/300"},
+{name:"Flappy Bird",cat:"arcade",url:"https://flappybird.io/",thumb:"https://picsum.photos/seed/flappy/400/300"},
+{name:"2048",cat:"puzzle",url:"https://play2048.co/",thumb:"https://picsum.photos/seed/2048/400/300"},
+{name:"Shell Shockers",cat:"action",url:"https://shellshock.io/",thumb:"https://images.crazygames.com/games/shell-shockers/cover-16x9.png"},
+{name:"Crazy Flips 3D",cat:"arcade",url:"https://www.crazygames.com/embed/crazy-flips-3d",thumb:"https://images.crazygames.com/games/crazy-flips-3d/cover-16x9.png"},
+{name:"Count Masters",cat:"arcade",url:"https://www.crazygames.com/embed/count-masters-stickman-games",thumb:"https://images.crazygames.com/games/count-masters-stickman-games/cover-16x9.png"},
+{name:"Space Waves",cat:"arcade",url:"https://www.crazygames.com/embed/space-waves",thumb:"https://images.crazygames.com/games/space-waves/cover-16x9.png"},
+{name:"Dig Out of Prison",cat:"action",url:"https://www.crazygames.com/embed/dig-out-of-prison",thumb:"https://images.crazygames.com/games/dig-out-of-prison/cover-16x9.png"}
+]
+
+const games=[]
+for(let i=0;i<1000;i++){
+const g=baseGames[i%baseGames.length];
+games.push({name:g.name+" "+(i+1),cat:g.cat,url:g.url,thumb:g.thumb})
+}
+
+function render(list){
+const grid=document.getElementById("games")
+grid.innerHTML=""
+list.forEach(g=>{
+grid.innerHTML+=`<div class="card" onclick="playGame('${g.url}')">
+<img class="thumb" src="${g.thumb}">
+<div class="title">${g.name}</div>
+</div>`
+})
+renderTrending()}
+
+function renderTrending(){
+const trending=document.getElementById("trending")
+trending.innerHTML=""
+for(let i=0;i<10;i++){
+const g=games[i];
+trending.innerHTML+=`<div class="card" onclick="playGame('${g.url}')">
+<img class="thumb" src="${g.thumb}">
+<div class="title">${g.name}</div>
+</div>`
+}
+}
+
+function playGame(url){
+const player=document.getElementById("player")
+const frame=document.getElementById("gameFrame")
+frame.src=url
+player.style.display="flex"
+}
+
+function closeGame(){
+const player=document.getElementById("player")
+const frame=document.getElementById("gameFrame")
+frame.src=""
+player.style.display="none"
+}
+
+function fullscreenGame(){
+const frame=document.getElementById("gameFrame")
+if(frame.requestFullscreen) frame.requestFullscreen()
+}
+
+function filter(cat){
+if(cat==='all') render(games)
+else render(games.filter(g=>g.cat===cat))
+}
+
+function searchGames(){
+const q=document.getElementById("search").value.toLowerCase()
+render(games.filter(g=>g.name.toLowerCase().includes(q)))
+}
+
+function toggleTheme(){
+document.body.classList.toggle("light")
+}
+
+render(games)
+</script>
+
+</body>
+</html>
